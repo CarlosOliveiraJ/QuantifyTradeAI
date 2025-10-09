@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <changeSet id="2-create-table-marketdata" author="cjOliveira">
+        <createTable tableName="market_data">
+            <column name="id" type="BIGINT">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="symbol" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_refreshed" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="daily_data" type="TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+            <column name="open" type="INT"/>
+            <column name="high" type="INT"/>
+            <column name="low" type="INT"/>
+            <column name="close" type="INT"/>
+            <column name="volume" type="INT"/>
+        </createTable>
+    </changeSet>
+
+</databaseChangeLog>
+

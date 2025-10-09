@@ -1,0 +1,132 @@
+package com.QuantifyTradeAI.CollectorService.dtos;
+
+import com.QuantifyTradeAI.CollectorService.domain.MarketData;
+import com.QuantifyTradeAI.CollectorService.enums.Symbol;
+import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
+import reactor.core.publisher.Mono;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Data
+@Slf4j
+public class AlphaVantageResponse {
+
+    private MetaData metaData;
+    private TimeSeries timeSeries;
+
+
+    public static List<MarketData> fromMonoStringToMarketData(Mono<String> s) {
+        AlphaVantageResponse response = fromMonoString(s);
+
+        if (response == null) {
+            return null;
+        }
+
+        var symbol = Symbol.valueOf(response.getMetaData().getSymbol());
+        var lastRefreshed = LocalDateTime.parse(response.getMetaData().getLastRefreshed());
+
+        return response.getTimeSeries().getDailyData().entrySet().stream().map(entry -> {
+            var date = LocalDateTime.parse(entry.getKey() + "T00:00:00");
+            var dailyData = entry.getValue();
+
+            MarketData marketData = new MarketData();
+            marketData.setSymbol(symbol);
+            marketData.setLastRefreshed(lastRefreshed);
+            marketData.setDailyData(date);
+            marketData.setOpen(convertValueToCents(dailyData.getOpen()));
+            marketData.setHigh(convertValueToCents(dailyData.getHigh()));
+            marketData.setLow(convertValueToCents(dailyData.getLow()));
+            marketData.setClose(convertValueToCents(dailyData.getClose()));
+            marketData.setVolume(convertValueToCents(dailyData.getVolume()));
+
+            return marketData;
+        }).collect(Collectors.toList());
+    }
+
+    private static int convertValueToCents(String s) {
+        try {
+            var value = new BigDecimal(s);
+
+            return value.multiply(BigDecimal.valueOf(100)).intValue();
+        } catch (NumberFormatException e) {
+            log.info("Error parsing string to cents: {}", e.getMessage());
+            return 0;
+        }
+    }
+
+    private static AlphaVantageResponse fromMonoString(Mono<String> s) {
+        ObjectMapper objectMapper = new ObjectMapper();
+        try {
+            String jsonString = s.block();
+
+            var rootNode = objectMapper.readTree(jsonString);
+            var metaDataNode = rootNode.get("Meta Data");
+            var timeSeriesNode = rootNode.get("Time Series (Daily)");
+
+            MetaData metaData = objectMapper.treeToValue(metaDataNode, MetaData.class);
+
+            Map<String, DailyData> dailyDataMap = getDailyDataMap(timeSeriesNode);
+
+
+            TimeSeries timeSeries = new TimeSeries();
+            timeSeries.setDailyData(dailyDataMap);
+
+            AlphaVantageResponse response = new AlphaVantageResponse();
+            response.setMetaData(metaData);
+            response.setTimeSeries(timeSeries);
+
+            return response;
+        } catch (Exception e) {
+            log.info("Error parsing JSON: {}", e.getMessage());
+            return null;
+        }
+
+    }
+
+    private static Map<String, DailyData> getDailyDataMap(JsonNode timeSeriesNode) {
+        Map<String, DailyData> dailyDataMap = new java.util.HashMap<>();
+
+        timeSeriesNode.forEachEntry((entry, jsonNode) -> {
+            DailyData dailyData = new DailyData();
+
+            dailyData.setOpen(jsonNode.get("1. open").asString());
+            dailyData.setHigh(jsonNode.get("2. high").asString());
+            dailyData.setLow(jsonNode.get("3. low").asString());
+            dailyData.setClose(jsonNode.get("4. close").asString());
+            dailyData.setVolume(jsonNode.get("5. volume").asString());
+
+            dailyDataMap.put(entry, dailyData);
+        });
+        return dailyDataMap;
+    }
+}
+
+@Data
+class MetaData {
+    private String information;
+    private String symbol;
+    private String lastRefreshed;
+    private String outputSize;
+    private String timeZone;
+}
+
+@Data
+class TimeSeries {
+    private Map<String, DailyData> dailyData;
+}
+
+@Data
+class DailyData {
+    private String open;
+    private String high;
+    private String low;
+    private String close;
+    private String volume;
+}
