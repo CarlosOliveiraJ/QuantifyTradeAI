@@ -31,3 +31,5 @@ replay_pid*
 out/
 !**/src/main/**/out/
 !**/src/test/**/out/
+
+/CollectorService/src/main/resources/application.yml
