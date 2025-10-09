@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: CollectorService
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/quantifydb
+    username: user
+    password: pass
+
+
+alphavantage:
+  api:
+    url: https://www.alphavantage.co
+    key: 2BP4TCMB2M03J0W9
