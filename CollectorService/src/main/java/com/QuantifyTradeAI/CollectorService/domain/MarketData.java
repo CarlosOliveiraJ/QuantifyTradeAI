@@ -1,12 +1,11 @@
 package com.QuantifyTradeAI.CollectorService.domain;
 
 import com.QuantifyTradeAI.CollectorService.enums.Symbol;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
+import com.QuantifyTradeAI.CollectorService.utils.ValueUtils;
+import jakarta.persistence.*;
 import lombok.Data;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -14,14 +13,12 @@ import java.time.LocalDateTime;
 public class MarketData {
 
     @Id
-    private long id;
+    private LocalDate dailyData;
 
     @Enumerated(EnumType.STRING)
     private Symbol symbol;
 
-    private LocalDateTime lastRefreshed;
-
-    private LocalDateTime dailyData;
+    private LocalDate lastRefreshed;
 
     private int open;
 
@@ -32,5 +29,25 @@ public class MarketData {
     private int close;
 
     private int volume;
+
+    public void setOpenFromString(String open) {
+        this.open = ValueUtils.convertValueFromStringToCents(open);;
+    }
+
+    public void setHighFromString(String high) {
+        this.high = ValueUtils.convertValueFromStringToCents(high);;
+    }
+
+    public void setLowFromString(String low) {
+        this.low = ValueUtils.convertValueFromStringToCents(low);;
+    }
+
+    public void setCloseFromString(String close) {
+        this.close = ValueUtils.convertValueFromStringToCents(close);;
+    }
+
+    public void setVolumeFromString(String volume) {
+        this.volume = ValueUtils.convertValueFromStringToCents(volume);;
+    }
 
 }

@@ -10,10 +10,10 @@ public class ProviderService {
 
     private final MarketDataProvider provider;
 
-    //every minute
+    //every day
     @Scheduled(cron = "0 * * * * *")
     public void fetchData() {
-        provider.getHistoricalData("", "2023-01-01", "2023-12-31");
+       provider.getHistoricalData();
     }
 
 }

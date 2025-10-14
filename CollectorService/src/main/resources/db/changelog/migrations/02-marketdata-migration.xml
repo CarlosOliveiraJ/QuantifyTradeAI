@@ -7,16 +7,13 @@
 
     <changeSet id="2-create-table-marketdata" author="cjOliveira">
         <createTable tableName="market_data">
-            <column name="id" type="BIGINT">
+            <column name="daily_data" type="DATE">
                 <constraints primaryKey="true" nullable="false"/>
             </column>
             <column name="symbol" type="VARCHAR(32)">
                 <constraints nullable="false"/>
             </column>
-            <column name="last_refreshed" type="TIMESTAMP">
-                <constraints nullable="false"/>
-            </column>
-            <column name="daily_data" type="TIMESTAMP">
+            <column name="last_refreshed" type="DATE">
                 <constraints nullable="false"/>
             </column>
             <column name="open" type="INT"/>
@@ -28,4 +25,3 @@
     </changeSet>
 
 </databaseChangeLog>
-

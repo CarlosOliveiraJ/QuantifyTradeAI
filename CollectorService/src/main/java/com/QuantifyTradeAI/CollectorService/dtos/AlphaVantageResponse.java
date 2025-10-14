@@ -9,6 +9,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -30,35 +31,24 @@ public class AlphaVantageResponse {
         }
 
         var symbol = Symbol.valueOf(response.getMetaData().getSymbol());
-        var lastRefreshed = LocalDateTime.parse(response.getMetaData().getLastRefreshed());
+        var lastRefreshed = LocalDate.parse(response.getMetaData().getLastRefreshed());
 
         return response.getTimeSeries().getDailyData().entrySet().stream().map(entry -> {
-            var date = LocalDateTime.parse(entry.getKey() + "T00:00:00");
+            var date = LocalDate.parse(entry.getKey());
             var dailyData = entry.getValue();
 
             MarketData marketData = new MarketData();
+            marketData.setDailyData(date);
             marketData.setSymbol(symbol);
             marketData.setLastRefreshed(lastRefreshed);
-            marketData.setDailyData(date);
-            marketData.setOpen(convertValueToCents(dailyData.getOpen()));
-            marketData.setHigh(convertValueToCents(dailyData.getHigh()));
-            marketData.setLow(convertValueToCents(dailyData.getLow()));
-            marketData.setClose(convertValueToCents(dailyData.getClose()));
-            marketData.setVolume(convertValueToCents(dailyData.getVolume()));
+            marketData.setOpenFromString(dailyData.getOpen());
+            marketData.setHighFromString(dailyData.getHigh());
+            marketData.setLowFromString(dailyData.getLow());
+            marketData.setCloseFromString(dailyData.getClose());
+            marketData.setVolumeFromString(dailyData.getVolume());
 
             return marketData;
         }).collect(Collectors.toList());
-    }
-
-    private static int convertValueToCents(String s) {
-        try {
-            var value = new BigDecimal(s);
-
-            return value.multiply(BigDecimal.valueOf(100)).intValue();
-        } catch (NumberFormatException e) {
-            log.info("Error parsing string to cents: {}", e.getMessage());
-            return 0;
-        }
     }
 
     private static AlphaVantageResponse fromMonoString(Mono<String> s) {
@@ -70,10 +60,8 @@ public class AlphaVantageResponse {
             var metaDataNode = rootNode.get("Meta Data");
             var timeSeriesNode = rootNode.get("Time Series (Daily)");
 
-            MetaData metaData = objectMapper.treeToValue(metaDataNode, MetaData.class);
-
+            MetaData metaData = getMetaData(metaDataNode);
             Map<String, DailyData> dailyDataMap = getDailyDataMap(timeSeriesNode);
-
 
             TimeSeries timeSeries = new TimeSeries();
             timeSeries.setDailyData(dailyDataMap);
@@ -88,6 +76,18 @@ public class AlphaVantageResponse {
             return null;
         }
 
+    }
+
+    private static MetaData getMetaData(JsonNode metaDataNode) {
+        MetaData metaData = new MetaData();
+
+        metaData.setInformation(metaDataNode.get("1. Information").asString());
+        metaData.setSymbol(metaDataNode.get("2. Symbol").asString());
+        metaData.setLastRefreshed(metaDataNode.get("3. Last Refreshed").asString());
+        metaData.setOutputSize(metaDataNode.get("4. Output Size").asString());
+        metaData.setTimeZone(metaDataNode.get("5. Time Zone").asString());
+
+        return metaData;
     }
 
     private static Map<String, DailyData> getDailyDataMap(JsonNode timeSeriesNode) {

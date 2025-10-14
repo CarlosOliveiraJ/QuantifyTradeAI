@@ -12,6 +12,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 import com.QuantifyTradeAI.CollectorService.service.MarketDataProvider;
 
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -36,7 +37,7 @@ public class AlphaVantageProvider implements MarketDataProvider {
     }
 
     @Override
-    public void getHistoricalData(String symbol, String startDate, String endDate) {
+    public void getHistoricalData() {
         var symbols = Symbol.getAllSymbols();
 
         Arrays.stream(symbols).forEach(s -> {
@@ -55,21 +56,24 @@ public class AlphaVantageProvider implements MarketDataProvider {
                     .bodyToMono(String.class);
 
             stopWatch.stop();
-            log.info("Get historical data for symbol: {}, Duration: {}ms", symbol, stopWatch.getTotalTimeMillis());
+            log.info("Get historical data for symbol: {}, Duration: {}ms", s, stopWatch.getTotalTimeMillis());
+
+            if (Objects.isNull(response.block())) {
+                log.warn("No response received for symbol: {}", s);
+                return;
+            }
 
             List<MarketData> data = AlphaVantageResponse.fromMonoStringToMarketData(response);
 
             if (Objects.nonNull(data)) {
+                stopWatch.start();
                 marketDataRepository.saveAll(data);
-                log.info("Saved {} records for symbol: {}", data.size(), s);
+                stopWatch.stop();
+                log.info("Saved {} records for symbol: {}, Duration {}ms", data.size(), s, stopWatch.getTotalTimeMillis());
             } else {
                 log.warn("No data retrieved for symbol: {}", s);
             }
         });
     }
 
-    @Override
-    public MarketData getRealTimeData(String symbol) {
-        return null;
-    }
 }

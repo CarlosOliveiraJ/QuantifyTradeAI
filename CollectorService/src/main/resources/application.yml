@@ -11,4 +11,4 @@ spring:
 alphavantage:
   api:
     url: https://www.alphavantage.co
-    key:
+    key: 2BP4TCMB2M03J0W9
